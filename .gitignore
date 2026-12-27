@@ -1,0 +1,14 @@
+.env
+.env.*
+!.env.example
+.venv/
+practice/
+__pycache__/
+.pytest_cache/
+.ruff_cache/
+*.log
+*.pyc
+.local/
+evaluation/*.json
+evaluation/*.html
+evaluation/evaluation_summary.md

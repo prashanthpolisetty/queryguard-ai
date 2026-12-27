@@ -9,6 +9,7 @@ __pycache__/
 *.log
 *.pyc
 .local/
-evaluation/*.json
+evaluation/evaluation_report.json
+evaluation/reviews.json
 evaluation/*.html
 evaluation/evaluation_summary.md

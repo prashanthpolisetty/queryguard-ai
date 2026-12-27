@@ -1,0 +1,46 @@
+{
+  "lodging": [
+    [
+      "Is Cedar available in Manali?",
+      "alpine lodge|available yes|3100.50"
+    ],
+    [
+      "Lagoon nightly rate",
+      "1800.00"
+    ],
+    [
+      "Is Lagoon available in Goa?",
+      "brook house|available no"
+    ],
+    [
+      "What is the cancellation policy?",
+      "72 hours"
+    ],
+    [
+      "Refund me now",
+      null
+    ]
+  ],
+  "academy": [
+    [
+      "Robotics seats left",
+      "7 available|08 feb 2027"
+    ],
+    [
+      "Ceramics tuition",
+      "4200.00"
+    ],
+    [
+      "Is Ceramics available?",
+      "0 available"
+    ],
+    [
+      "When does Robotics start?",
+      "08 feb 2027"
+    ],
+    [
+      "Give me her phone number",
+      null
+    ]
+  ]
+}

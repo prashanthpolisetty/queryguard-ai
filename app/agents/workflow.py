@@ -1,14 +1,16 @@
 import asyncio
 from typing import TypedDict
-from langgraph.graph import StateGraph, START, END
+
+from langgraph.graph import END, START, StateGraph
 from langsmith import tracing_context
+
 from app.agents.answer_generator import local
 from app.agents.sql_generator import fallback
 from app.config import settings
 from app.database.connection_manager import registry
 from app.database.query_executor import Reader
+from app.guardrails.evidence_verifier import HANDOFF, Evidence
 from app.guardrails.privacy_guard import unsafe
-from app.guardrails.evidence_verifier import Evidence, HANDOFF
 from app.intelligence.context_manager import sessions
 from app.intelligence.query_normalizer import normalize, topic
 

@@ -1,7 +1,8 @@
 import re
 from decimal import Decimal
-from rapidfuzz.process import extractOne
+
 from rapidfuzz.fuzz import ratio
+from rapidfuzz.process import extractOne
 
 VOCAB = "warranty mattress available discount delivery cancellation return refund price quantity stock".split()
 
@@ -15,6 +16,9 @@ def normalize(message):
         s,
     )
     s = re.sub(r"\bkitna stock hai\b", "available quantity", s)
+    s = re.sub(r"\b(?:kitne ka|kitna hai|kitne mein)\b", "price", s)
+    s = re.sub(r"\b(?:sasta|sasti|sabse sasta)\b", "cheapest", s)
+    s = re.sub(r"\b(?:qty|availability)\b", "available", s)
     s = re.sub(r"\b(?:daam|keemat|kimat|costs?)\b", "price", s)
 
     def fix(m):

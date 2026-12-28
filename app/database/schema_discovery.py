@@ -1,6 +1,7 @@
+import re
 from collections import deque
 from dataclasses import dataclass, field
-import re
+
 from rapidfuzz.fuzz import ratio
 from sqlalchemy import text
 

@@ -1,8 +1,9 @@
 import pytest
-from app.database.schema_discovery import Table, Schema, Edge
-from app.guardrails.sql_validator import validate
-from app.database.connection_manager import options
+
 from app.config import settings
+from app.database.connection_manager import options
+from app.database.schema_discovery import Edge, Schema, Table
+from app.guardrails.sql_validator import validate
 
 schema = Schema(
     {

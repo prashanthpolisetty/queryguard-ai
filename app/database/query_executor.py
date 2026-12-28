@@ -1,5 +1,7 @@
 from time import perf_counter
+
 from sqlalchemy import text
+
 from app.guardrails.sql_validator import validate
 
 

@@ -1,11 +1,20 @@
 """Development-only, end-to-end ASGI evaluation. Never accept arbitrary source URLs."""
 
+import asyncio
 import hashlib
-import asyncio, html, json, math, re, statistics, time
+import html
+import json
+import math
+import re
+import statistics
+import time
 from pathlib import Path
 from urllib.parse import urlsplit
+
 import httpx
+
 from app.main import app, metrics, settings
+from scripts.practice_audit import Audit
 
 OUT = Path("evaluation")
 
@@ -161,6 +170,7 @@ async def run():
     ):
         raise ValueError("Local fixtures only")
     examples = read("practice/practice_examples.json")
+    audit = Audit("practice/grihasta_practice_data.xlsx")
     rubric = read(OUT / "criteria.json")
     reviews = read(OUT / "reviews.json") if (OUT / "reviews.json").exists() else {}
     synthetic = read(OUT / "synthetic.json")
@@ -203,11 +213,14 @@ async def run():
                 + hashlib.sha256(r["answer"].encode()).hexdigest()[:16]
             )
             decision = reviews.get(r["review_key"])
+            r["audit_issue"] = audit.check(r["answer"])
             r["result"], r["points"] = grade(
                 r,
                 None if a["handoff"] else rubric[a["no"] - 1],
                 decision == "fabrication",
             )
+            if r["audit_issue"] and r["result"] == "matched":
+                r["result"], r["points"] = "review", 0
             if decision in ("wrong", "vague") and r["contract"]:
                 r["result"], r["points"] = decision, 0
             report["rows"].append(r)

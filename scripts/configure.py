@@ -1,8 +1,8 @@
 """Generate local secrets without printing or replacing existing settings."""
 
+import os
 from pathlib import Path
 from secrets import token_hex
-import os
 
 path = Path(".env")
 if not path.exists():

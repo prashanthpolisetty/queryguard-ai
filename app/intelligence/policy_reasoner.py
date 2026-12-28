@@ -1,5 +1,7 @@
-import calendar, re
+import calendar
+import re
 from datetime import date, timedelta
+
 from app.agents.query_planner import Query
 
 SEARCH = {
@@ -11,13 +13,15 @@ SEARCH = {
 }
 
 
-async def policy(reader, m, kind, ev):
+async def policy(reader, m, kind, ev, optional=False):
     if not m.rules or "topic" not in m.refs:
         raise ValueError
     q = Query(m, m.rules)
     q.filter("topic", "%" + SEARCH[kind] + "%", "ILIKE")
     rows = ev.add(await q.run(reader, "body"))
     if len(rows) != 1:
+        if optional:
+            return None
         raise ValueError
     return ev.cell(rows[0], "body")
 

@@ -1,14 +1,17 @@
 import asyncio
 from datetime import date
-import httpx, pytest
-from app.main import app, settings, metrics
+
+import httpx
+import pytest
+
+from app.agents import sql_generator, workflow
 from app.database.connection_manager import registry
-from app.agents import workflow, sql_generator
-from app.guardrails.evidence_verifier import Evidence, HANDOFF, percent, saving, total
-from app.intelligence.query_normalizer import normalize, quantity
-from app.intelligence.policy_reasoner import months_after, apply
-from app.intelligence.context_manager import Sessions
+from app.guardrails.evidence_verifier import HANDOFF, Evidence, percent, saving, total
 from app.guardrails.privacy_guard import unsafe
+from app.intelligence.context_manager import Sessions
+from app.intelligence.policy_reasoner import apply, months_after
+from app.intelligence.query_normalizer import normalize, quantity
+from app.main import app, metrics, settings
 
 
 def test_math():
@@ -141,6 +144,7 @@ async def test_sources(monkeypatch):
         )
         assert " = " in (await ask(c, a, "How much for two?", "timeline"))["answer"]
         assert "Robotics" in (await ask(c, d, "Science courses"))["answer"]
+        assert "Aurelia" in (await ask(c, a, "Aurella sofa price"))["answer"]
         assert "2 days" in (await ask(c, d, "What is the enrollment policy?"))["answer"]
         assert (await ask(c, a, "Cancel it now")) == HANDOFF
         assert (await ask(c, a, "Give me a refund for order 50007")) == HANDOFF

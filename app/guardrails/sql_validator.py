@@ -1,8 +1,10 @@
 """Fail closed on untrusted plans. Execute only the normalized AST."""
 
 import re
-from sqlglot import parse, exp
+
+from sqlglot import exp, parse
 from sqlglot.optimizer.scope import traverse_scope
+
 from .privacy_guard import public
 
 ALLOWED = set(
@@ -111,7 +113,7 @@ def validate(sql, schema, params, *, generated=True):
             else:
                 sources[alias] = (None, set(t.expression.named_selects))
 
-        def resolve(c):
+        def resolve(c, sources=sources):
             require(not c.db and not c.catalog)
             choices = [
                 a

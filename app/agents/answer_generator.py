@@ -1,11 +1,13 @@
 """Deterministic plans for common lookup, commerce and policy questions."""
 
 import re
-from .query_planner import Query, Map, words
-from app.guardrails.evidence_verifier import total, percent, saving
+
+from app.guardrails.evidence_verifier import percent, saving, total
 from app.intelligence.entity_resolver import resolve
+from app.intelligence.policy_reasoner import SEARCH, apply, policy
 from app.intelligence.query_normalizer import quantity
-from app.intelligence.policy_reasoner import policy, apply, SEARCH
+
+from .query_planner import Map, Query, words
 
 
 def describe(r, e, quantity=1):
@@ -60,7 +62,7 @@ def describe(r, e, quantity=1):
 
 def constrain(q, filters):
     for key, terms in filters.items():
-        for term in terms:
+        for term in q.m.corrections.get(key, terms):
             q.filter(key, term if key == "code" else "%" + term + "%", "ILIKE")
 
 
@@ -135,6 +137,12 @@ async def local(reader, s, kind, prior, e, tables):
             rows = e.add(await q.run(reader, "body"))
             if len(rows) == 1:
                 return e.cell(rows[0], "body"), {}
+    if (
+        kind in ("shipping", "payment", "warranty")
+        and m.rules
+        and re.search(r"\b(policy|rules|terms)\b", s)
+    ):
+        return await policy(reader, m, kind, e), {}
     if kind in ("cancel", "returns") and m.rules and "order" not in s:
         return await policy(reader, m, kind, e), {}
     if kind == "order" or re.search(
@@ -161,7 +169,7 @@ async def local(reader, s, kind, prior, e, tables):
         return
     if follow and kind == "lookup":
         kind = prior.get("kind", kind)
-    memo = {"terms": filters, "kind": kind}
+    memo = {"terms": filters, "kind": kind, "fuzzy": bool(m.corrections)}
     if kind in ("hours", "location") and m.place:
         if not filters and kind == "location" and "which" not in s:
             return
@@ -253,8 +261,6 @@ async def local(reader, s, kind, prior, e, tables):
     rows = e.add(await q.run(reader, keys, sort, 1 if single else None))
     if not rows:
         return
-    if kind == "price" and "price" not in keys:
-        return
     if kind == "price" and "price" not in rows[0]:
         return
     prefix = ""
@@ -295,7 +301,7 @@ async def local(reader, s, kind, prior, e, tables):
             return
         answer += ". " + apply(kind, await policy(reader, m, kind, e), rows[0], e)
     if kind == "warranty" and m.rules and filters.get("kind"):
-        trial = await policy(reader, m, "returns", e)
-        if any(w in trial.lower() for w in filters["kind"]):
+        trial = await policy(reader, m, "returns", e, optional=True)
+        if trial and any(w in trial.lower() for w in filters["kind"]):
             answer += ". " + trial
     return answer, memo

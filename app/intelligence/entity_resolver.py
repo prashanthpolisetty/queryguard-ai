@@ -1,7 +1,9 @@
 """Match only relevant public labels, with no persistent value index."""
 
 import re
+
 from rapidfuzz.fuzz import ratio
+
 from app.agents.query_planner import Query
 
 STOP = set(
@@ -31,6 +33,8 @@ async def resolve(reader, m, s, prior, kind):
     filters = dict(prior.get("terms", {})) if follow else {}
     if "subject" in filters:
         return {}, None
+    if follow and prior.get("fuzzy"):
+        s += " " + " ".join(filters.get("label", []))
     if "code" in m.refs:
         sku = re.search(r"\b[a-z]+[-\d][a-z0-9-]*\d\b", s)
         if sku and "-" in sku[0]:
@@ -124,6 +128,8 @@ async def resolve(reader, m, s, prior, kind):
             ):
                 raise ValueError
         _, value, match, userwords = top[0]
+        if match != userwords:
+            m.corrections[key] = match
         if key in ("place", "city"):
             filters.pop("city", None)
             filters.pop("place", None)

@@ -1,6 +1,7 @@
 """Compile conceptual fields into bound SELECTs along discovered key paths."""
 
 import re
+
 from app.database.schema_discovery import quote, relation
 from app.guardrails.privacy_guard import public
 
@@ -54,6 +55,7 @@ class Map:
         self.schema = schema
         self.tables = [t for t in tables if public(t, "")]
         self.refs = {}
+        self.corrections = {}
 
         def role(name, required):
             return next(

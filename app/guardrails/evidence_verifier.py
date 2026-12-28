@@ -1,9 +1,9 @@
 """A response is assembled from cited cells and recomputable operations."""
 
-from datetime import date, time
-from decimal import Decimal, ROUND_HALF_UP
-from dataclasses import dataclass, field
 import re
+from dataclasses import dataclass, field
+from datetime import date, time
+from decimal import ROUND_HALF_UP, Decimal
 
 HANDOFF = {"answer": "A team member will help you with this request.", "handoff": True}
 

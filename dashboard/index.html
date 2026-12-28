@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>QueryGuard AI · Developer console</title>
+    <link rel="stylesheet" href="style.css" />
+  </head>
+  <body>
+    <aside>
+      <h1>
+        <svg viewBox="0 0 24 24">
+          <path d="M12 2 3 6v6q1 7 9 10 8-3 9-10V6Z M8 12l3 3 5-6" /></svg
+        >QueryGuard <b>AI</b>
+      </h1>
+      <small>WORKSPACE</small>
+      <nav></nav>
+      <div class="foot">
+        Local development<br /><span>Read-only connections</span>
+      </div>
+    </aside>
+    <main>
+      <header>
+        <span id="health">Checking service</span
+        ><label
+          >Source
+          <select id="db">
+            <option value="furniture">Furniture business</option>
+            <option value="lodging">Hotel reservations</option>
+            <option value="academy">Course enrollment</option>
+          </select></label
+        >
+      </header>
+      <article>
+        <div class="heading">
+          <h2></h2>
+          <button id="reset">New conversation</button>
+        </div>
+        <section id="play">
+          <div class="panel thread">
+            <div id="feed" aria-live="polite"></div>
+            <div id="suggest"></div>
+            <form>
+              <input
+                id="question"
+                autocomplete="off"
+                maxlength="2000"
+                required
+                placeholder="Ask a customer question…"
+                aria-label="Question"
+              /><button class="primary">Send ↑</button>
+            </form>
+          </div>
+          <div class="panel">
+            <h3>Latest execution</h3>
+            <div id="preview"></div>
+          </div>
+        </section>
+        <section hidden id="schema"></section>
+        <section hidden id="inspect"></section>
+        <section hidden id="analytics"></section>
+        <section hidden id="sources"></section>
+      </article>
+    </main>
+    <script src="app.js"></script>
+  </body>
+</html>

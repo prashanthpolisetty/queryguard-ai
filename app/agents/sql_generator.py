@@ -4,7 +4,7 @@ import json
 import re
 import time
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, ValidationError
 from sqlglot import exp, parse_one
 
 from app.config import settings
@@ -90,7 +90,7 @@ Only use explicit joins on supplied relationships. Limit only for requested rank
             ),
         ).aio as client:
             reply = await client.models.generate_content(
-                model=settings.gemini_model or "gemini-3.5-flash",
+                model=settings.gemini_model or "gemini-3.6-flash",
                 contents=json.dumps(payload),
                 config=types.GenerateContentConfig(
                     system_instruction=instructions,
@@ -122,7 +122,13 @@ async def fallback(reader, s, tables, e, prior):
     payload, values = masked(s, reader.schema, tables)
     for attempt in range(settings.max_sql_retries + 1):
         reader.trace["retries"] = attempt
-        plan = await generate(payload, reader.trace)
+        try:
+            plan = await generate(payload, reader.trace)
+        except ValidationError:
+            payload["correction"] = {
+                "reason": "Return a complete plan matching the provided JSON schema."
+            }
+            continue
         if plan.handoff:
             return
         try:
@@ -138,9 +144,11 @@ async def fallback(reader, s, tables, e, prior):
                 )
                 for b in plan.parameters
             }
-            if set(params) != set(values):
+            if set(params) != set(values) or len(plan.parameters) != len(params):
                 raise ValueError
 
+            if not plan.evidence:
+                raise ValueError
             tree = parse_one(plan.sql, read="postgres")
             if {
                 f"{node.db}.{node.name}" for node in tree.find_all(exp.Table) if node.db
@@ -152,11 +160,11 @@ async def fallback(reader, s, tables, e, prior):
             ):
                 raise ValueError
             rows = await reader.fetch(plan.sql, params, generated=True, cap=12)
-            if (
-                not rows
-                or not plan.evidence
-                or any(any(r.get(k) is None for k in plan.evidence) for r in rows)
-            ):
+            if not rows:
+                return
+            if not set(plan.evidence) <= rows[0].keys():
+                raise ValueError
+            if any(any(r[k] is None for k in plan.evidence) for r in rows):
                 return
             fields = {k for table in plan.tables for k in payload["fields"][table]}
             if not set(plan.evidence) <= fields | {

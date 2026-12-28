@@ -21,6 +21,7 @@ FIXTURES = {"furniture", "lodging", "academy"}
 
 
 class DemoTurn(BaseModel):
+    model_config = {"str_strip_whitespace": True}
     session: uuid.UUID
     message: str = Field(min_length=1, max_length=2000)
 

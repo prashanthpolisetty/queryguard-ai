@@ -337,11 +337,15 @@ pages.forEach((name, i) => {
   const button = el("button", $("nav"));
   button.innerHTML =
     '<svg viewBox="0 0 24 24"><path d="' + icons[i] + '"/></svg>';
-  button.append(
-    window.matchMedia("(max-width:700px)").matches
+  const size = window.matchMedia("(max-width:700px)");
+  const label = el("span", button);
+  function resize() {
+    label.textContent = size.matches
       ? ["Chat", "Schema", "Inspector", "Results", "Sources"][i]
-      : name,
-  );
+      : name;
+  }
+  size.addEventListener("change", resize);
+  resize();
   button.onclick = () => show(i);
 });
 db.onchange = () => {

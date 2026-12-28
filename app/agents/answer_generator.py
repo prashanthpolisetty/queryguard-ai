@@ -67,7 +67,7 @@ def constrain(q, filters):
 
 
 async def transaction(reader, m, ref, kind, e, s):
-    if not m.tx or "reference" not in m.refs:
+    if not m.tx or "reference" not in m.refs or "_" in ref:
         return
     q = Query(m, m.tx)
     _, c = m.refs["reference"]
@@ -96,7 +96,14 @@ async def transaction(reader, m, ref, kind, e, s):
         if len(rows) != 1:
             return
     answer = (
-        "Order "
+        next(
+            (
+                w.rstrip("s").capitalize() + " "
+                for w in words(m.tx.split(".")[-1])
+                if w.rstrip("s") in ("booking", "invoice", "reservation")
+            ),
+            "Order ",
+        )
         + e.cell(rows[0], "reference").replace(",", "")
         + ". "
         + ". ".join(describe(r, e) for r in rows)

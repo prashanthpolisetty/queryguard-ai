@@ -35,6 +35,8 @@ async def options(url):
     ):
         raise ValueError
     q = parse_qs(u.query)
+    if q.get("channel_binding", ["prefer"])[0] == "require":
+        raise ValueError
     if set(q) - {
         "sslmode",
         "ssl",

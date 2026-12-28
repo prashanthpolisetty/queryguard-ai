@@ -38,6 +38,7 @@ def test_evidence():
     row = e.add([dict(x=23)])[0]
     assert e.cell(row, "x") == "23"
     assert e.verify("24", {}) == HANDOFF
+    assert e.verify("Imaginaryville 23", {}) == HANDOFF
     assert e.verify("x" * 1001, {}) == HANDOFF
     row["x"] = 24
     assert e.verify("23", {}) == HANDOFF
@@ -122,6 +123,29 @@ async def test_sources(monkeypatch):
         assert "7 available" in (await ask(c, d, "Robotics seats left"))["answer"]
         assert await ask(c, d, "Unknown subject price") == HANDOFF
         assert await ask(c, a, "my neighbour's phone") == HANDOFF
+        assert (
+            "2 available"
+            in (
+                await ask(
+                    c, a, "Halden sofa L shape available in Hyderabad?", "timeline"
+                )
+            )["answer"]
+        )
+        assert (
+            "out of stock"
+            in (await ask(c, a, "and the 3 seater?", "timeline"))["answer"]
+        )
+        assert (
+            "Bengaluru"
+            in (await ask(c, a, "What about Bengaluru?", "timeline"))["answer"]
+        )
+        assert " = " in (await ask(c, a, "How much for two?", "timeline"))["answer"]
+        assert "Robotics" in (await ask(c, d, "Science courses"))["answer"]
+        assert "2 days" in (await ask(c, d, "What is the enrollment policy?"))["answer"]
+        assert (await ask(c, a, "Cancel it now")) == HANDOFF
+        assert (await ask(c, a, "Give me a refund for order 50007")) == HANDOFF
+        assert "Navy" in (await ask(c, a, "Aurelia sofa 3 seater price"))["answer"]
+        assert (await ask(c, a, "Aurelia sofa 9 seater price")) == HANDOFF
         trace = {}
         metrics.set(trace)
         monkeypatch.setattr(
@@ -148,6 +172,33 @@ async def test_sources(monkeypatch):
         monkeypatch.setattr(sql_generator, "generate", mock)
         assert await ask(c, d, "Zeke") == HANDOFF
         assert trace["retries"] == 1
+        calls.clear()
+
+        # Force the provider branch for a capability the local path does not classify.
+        async def no_local(*args):
+            return None
+
+        monkeypatch.setattr(workflow, "local", no_local)
+        repaired = await ask(c, d, "Robotics tuition")
+        assert not repaired["handoff"] and "6,250" in repaired["answer"]
+        assert trace["retries"] == 1 and "correction" in calls[-1]
+        assert "robotics" not in str(calls).lower() and "6250" not in str(calls)
+
+        async def always_invalid(payload, trace):
+            return sql_generator.Plan(
+                intent="read",
+                tables=["public.cohorts"],
+                attributes=["missing"],
+                filters=[],
+                sql="SELECT missing FROM public.cohorts",
+                parameters=[],
+                evidence=["missing"],
+                handoff=False,
+            )
+
+        monkeypatch.setattr(sql_generator, "generate", always_invalid)
+        assert await ask(c, d, "tuition") == HANDOFF
+        assert trace["retries"] == 2
 
         async def fail(*args):
             raise RuntimeError("provider unavailable")

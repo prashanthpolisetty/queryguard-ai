@@ -54,6 +54,7 @@ async def options(url):
             continue
         if (
             not ip.is_global
+            or str(ip) == "168.63.129.16"
             or ip.is_multicast
             or ip.is_reserved
             or (
@@ -78,7 +79,7 @@ async def options(url):
     else:
         raise ValueError
     return dict(
-        host=str(ips[0]),
+        host=str(next((ip for ip in ips if ip.version == 4), ips[0])),
         port=port,
         user=unquote(u.username),
         password=unquote(u.password or ""),

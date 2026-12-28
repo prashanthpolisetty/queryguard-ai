@@ -98,6 +98,16 @@ class Map:
                     self.refs[key] = (t, c)
 
         add(self.item, "label kind material warranty status date")
+        if self.item and "kind" not in self.refs:
+            parents = [
+                edge.dst
+                for edge in schema.edges
+                if edge.src == self.item
+                and edge.dst != self.place
+                and self.field(edge.dst, "label")
+            ]
+            if len(parents) == 1:
+                self.refs["kind"] = (parents[0], self.field(parents[0], "label"))
         add(self.priced or self.item, "price base saleable shade size code")
         add(self.inventory, "count")
         add(self.place, "city opens closes closed")

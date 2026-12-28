@@ -61,7 +61,7 @@ def describe(r, e, quantity=1):
 def constrain(q, filters):
     for key, terms in filters.items():
         for term in terms:
-            q.filter(key, "%" + term + "%", "ILIKE")
+            q.filter(key, term if key == "code" else "%" + term + "%", "ILIKE")
 
 
 async def transaction(reader, m, ref, kind, e, s):
@@ -70,8 +70,14 @@ async def transaction(reader, m, ref, kind, e, s):
     q = Query(m, m.tx)
     _, c = m.refs["reference"]
     typ = m.schema.tables[m.tx].columns[c]["type"]
-    q.filter("reference", int(ref) if "int" in typ else ref)
+    q.filter(
+        "reference", int(ref) if "int" in typ else ref, "=" if "int" in typ else "ILIKE"
+    )
     fields = "reference stage promised received place amount"
+    if kind == "warranty" and (
+        "warranty" not in m.refs or "month" not in m.refs["warranty"][1].lower()
+    ):
+        return
     if kind in ("contents", "warranty", "returns"):
         if "paid" not in m.refs:
             return
@@ -105,8 +111,30 @@ async def local(reader, s, kind, prior, e, tables):
         r"\b(?:order|reservation|booking|invoice)\s*(?:number|id|no\.?)?\s*#?([a-z-]*\d[\w-]*)",
         s,
     )
+    if ref and re.search(
+        r"\b(refund|discount|exchange|address|email|phone|customer|owner)\b", s
+    ):
+        return
     if ref or (prior.get("ref") and re.search(r"\b(it|my order|that order)\b", s)):
         return await transaction(reader, m, ref[1] if ref else prior["ref"], kind, e, s)
+    if (
+        m.rules
+        and "topic" in m.refs
+        and re.search(r"\b(policy|rules?|terms|guidelines?)\b", s)
+        and kind == "lookup"
+    ):
+        terms = [
+            w
+            for w in words(s)
+            if w
+            not in "what is the your a policy rule rules terms guidelines for on".split()
+        ]
+        if len(terms) == 1:
+            q = Query(m, m.rules)
+            q.filter("topic", "%" + terms[0] + "%", "ILIKE")
+            rows = e.add(await q.run(reader, "body"))
+            if len(rows) == 1:
+                return e.cell(rows[0], "body"), {}
     if kind in ("cancel", "returns") and m.rules and "order" not in s:
         return await policy(reader, m, kind, e), {}
     if kind == "order" or re.search(
@@ -168,7 +196,9 @@ async def local(reader, s, kind, prior, e, tables):
     needs_stock = kind == "availability" or ("available" in s and kind not in SEARCH)
     if needs_stock and not m.inventory:
         return
-    if kind == "warranty" and "warranty" not in m.refs:
+    if kind == "warranty" and (
+        "warranty" not in m.refs or "month" not in m.refs["warranty"][1].lower()
+    ):
         return
     keys = "label size shade material price base date"
     if kind == "warranty":
@@ -222,6 +252,10 @@ async def local(reader, s, kind, prior, e, tables):
         constrain(q, {"shade": filters["shade"]})
     rows = e.add(await q.run(reader, keys, sort, 1 if single else None))
     if not rows:
+        return
+    if kind == "price" and "price" not in keys:
+        return
+    if kind == "price" and "price" not in rows[0]:
         return
     prefix = ""
     if "shade" in filters and not single:

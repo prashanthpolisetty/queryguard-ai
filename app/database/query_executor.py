@@ -16,6 +16,7 @@ class Reader:
     async def fetch(self, sql, params=None, *, generated=False, cap=60):
         params = params or {}
         self.trace["generated"] = True
+        self.trace["validated"] = False
         statement = validate(sql, self.schema, params, generated=generated)
         self.trace["validated"] = True
         start = perf_counter()

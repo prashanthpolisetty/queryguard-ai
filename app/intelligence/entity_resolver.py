@@ -5,7 +5,7 @@ from rapidfuzz.fuzz import ratio
 from app.agents.query_planner import Query
 
 STOP = set(
-    """a an is are in for i you do u have the to how me can what on of my which it at and this that about with from much show want need your our does there yes any options kya hai hain mein please only next other below under above than no cost price cheapest expensive discount stock available availability quantity have sale store stores open close time size warranty order delivery charges item items kitna material seats left nightly rate tuition course rooms room fees fee when where will start starts date per has buy""".split()
+    """a an is are in for i you do u have the to how me can what on of my which it at and this that about with from much show want need your our does there yes any options kya hai hain mein please only next other below under above than no cost price cheapest expensive discount stock available availability quantity have sale store stores open close time size warranty order delivery charges item items kitna material seats left nightly rate tuition course courses rooms room fees fee when where will start starts date per has buy""".split()
 )
 
 
@@ -29,6 +29,13 @@ async def resolve(reader, m, s, prior, kind):
         )
     )
     filters = dict(prior.get("terms", {})) if follow else {}
+    if "subject" in filters:
+        return {}, None
+    if "code" in m.refs:
+        sku = re.search(r"\b[a-z]+[-\d][a-z0-9-]*\d\b", s)
+        if sku and "-" in sku[0]:
+            filters["code"] = [sku[0]]
+            s = s.replace(sku[0], "")
     if "other" in s or "all locations" in s:
         filters.pop("place", None)
         filters.pop("city", None)
@@ -130,9 +137,9 @@ async def resolve(reader, m, s, prior, kind):
         set(words)
         - covered
         - {
-            "l",
-            "seater",
-            "door",
+            "option",
+            "product",
+            "sku",
             "other",
             "one",
             "two",

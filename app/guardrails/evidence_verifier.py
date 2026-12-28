@@ -38,6 +38,7 @@ def total(price, n):
 class Evidence:
     rows: list = field(default_factory=list)
     claims: list = field(default_factory=list)
+    labels: set = field(default_factory=set)
 
     def add(self, rows):
         self.rows.extend(rows)
@@ -51,6 +52,11 @@ class Evidence:
             (value, lambda: row[key] if any(r is row for r in self.rows) else None)
         )
         return display(value)
+
+    def label(self, key):
+        text = key.replace("_", " ")
+        self.labels.add(text)
+        return text
 
     def calc(self, fn, *args):
         value = fn(*args)
@@ -70,6 +76,13 @@ class Evidence:
         ):
             return HANDOFF
         numbers = lambda x: set(re.findall(r"\d+(?:\.\d+)?", x.replace(",", "")))
+        # Only a fixed template vocabulary and cited evidence may reach the customer.
+        grammar = """order reservation booking invoice status delivered promised delivery starts opens closes weekly closure warranty in months days years quantity unit price total available out of stock no discount off match the requested colour other options include is yes cancellation free before shipping standard return window closed on within outside stated period based qualifies does not city limits"""
+        words = lambda text: set(re.findall(r"[^\W\d_]+", text.casefold()))
+        if words(answer) - words(" ".join([grammar, *checked, *self.labels])):
+            return HANDOFF
+        if re.search(r"\b\d{10,}\b", answer):
+            return HANDOFF
         if numbers(answer) - numbers(" ".join(checked)):
             return HANDOFF
         return {"answer": answer, "handoff": False}

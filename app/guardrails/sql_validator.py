@@ -77,11 +77,27 @@ def validate(sql, schema, params, *, generated=True):
             )
         if isinstance(node, exp.With):
             require(not node.args.get("recursive"))
+        if isinstance(node, exp.TableAlias):
+            require(not node.args.get("columns"))
+        if isinstance(node, exp.Identifier):
+            require(not any(c in node.name for c in (":", "%", "\n", "\r")))
         if isinstance(node, exp.Select):
             for item in node.expressions:
                 require(any(item.find(x) for x in (exp.Column, exp.Count)))
                 if generated:
                     require(not item.find(exp.Placeholder))
+                    if isinstance(item, exp.Alias):
+                        value = item.this
+                        require(
+                            (isinstance(value, exp.Column) and item.alias == value.name)
+                            or (
+                                isinstance(
+                                    value,
+                                    (exp.Count, exp.Min, exp.Max, exp.Sum, exp.Avg),
+                                )
+                                and item.alias == value.key
+                            )
+                        )
     for scope in traverse_scope(root):
         sources = {}
         for alias, (_, t) in scope.selected_sources.items():

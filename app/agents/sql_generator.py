@@ -1,6 +1,7 @@
 """The provider sees a masked task and public metadata only."""
 
 import json, re, time
+from sqlglot import parse_one, exp
 from pydantic import BaseModel, Field
 from app.guardrails.privacy_guard import public
 from app.config import settings
@@ -32,6 +33,9 @@ def masked(s, schema, tables):
         t: {k: v["type"] for k, v in schema.tables[t].columns.items() if public(t, k)}
         for t in tables
         if public(t, "")
+        and not re.search(
+            r"order|transaction|invoice|reservation|purchase|booking", t, re.I
+        )
     }
     relations = [
         (e.src, e.dst, e.pairs)
@@ -114,7 +118,11 @@ async def fallback(reader, s, tables, e, prior):
         if plan.handoff:
             return
         try:
-            if not plan.tables or not set(plan.tables) <= payload["fields"].keys():
+            if (
+                not plan.tables
+                or not set(plan.tables) <= payload["fields"].keys()
+                or not plan.attributes
+            ):
                 raise ValueError
             params = {
                 b.name: (
@@ -123,6 +131,17 @@ async def fallback(reader, s, tables, e, prior):
                 for b in plan.parameters
             }
             if set(params) != set(values):
+                raise ValueError
+
+            tree = parse_one(plan.sql, read="postgres")
+            if {
+                f"{node.db}.{node.name}" for node in tree.find_all(exp.Table) if node.db
+            } != set(plan.tables):
+                raise ValueError
+            if any(
+                not bind.find_ancestor(exp.Where, exp.Having)
+                for bind in tree.find_all(exp.Placeholder)
+            ):
                 raise ValueError
             rows = await reader.fetch(plan.sql, params, generated=True, cap=12)
             if (
@@ -142,9 +161,7 @@ async def fallback(reader, s, tables, e, prior):
             }:
                 raise ValueError
             answer = ". ".join(
-                ", ".join(
-                    k.replace("_", " ") + " " + e.cell(r, k) for k in plan.evidence
-                )
+                ", ".join(e.label(k) + " " + e.cell(r, k) for k in plan.evidence)
                 for r in e.add(rows)
             )
             return answer, {"terms": {"subject": [str(x) for x in values.values()]}}
